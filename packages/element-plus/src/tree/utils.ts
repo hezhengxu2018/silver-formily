@@ -73,24 +73,23 @@ export function extractKeysFromPath(pathNodes: TreeNodeData[], nodeKey: string, 
 }
 
 export function getSelectedPath(nodes: TreeNodeData[], selectedKeys: any[], nodeKey: string, propsConfig: any): TreeNodeData[] {
-  const result: TreeNodeData[] = []
-
-  for (const node of nodes) {
-    const children = node[propsConfig.children!] || []
-    const hasSelectedChild = children.length > 0
-      ? getSelectedPath(children, selectedKeys, nodeKey, propsConfig).length > 0
-      : false
-
-    if (selectedKeys.includes(node[nodeKey]) || hasSelectedChild) {
-      const newNode = { ...node }
-      if (hasSelectedChild && children.length > 0) {
-        newNode[propsConfig.children!] = getSelectedPath(children, selectedKeys, nodeKey, propsConfig)
+  const selected = new Set(selectedKeys)
+  const visit = (nodes: TreeNodeData[]): TreeNodeData[] => {
+    const result: TreeNodeData[] = []
+    for (const node of nodes) {
+      const children = node[propsConfig.children!] || []
+      const selectedChildren = visit(children)
+      if (selected.has(node[nodeKey]) || selectedChildren.length > 0) {
+        const newNode = { ...node }
+        if (selectedChildren.length > 0) {
+          newNode[propsConfig.children!] = selectedChildren
+        }
+        result.push(newNode)
       }
-      result.push(newNode)
     }
+    return result
   }
-
-  return result
+  return visit(nodes)
 }
 
 /**
@@ -119,9 +118,9 @@ export function findParents(nodes: TreeNodeData[], targetKey: any, nodeKey: stri
 /**
  * 过滤叶子节点
  */
-export function filterLeafNodes(keys: any[], flatData: TreeNodeData[], nodeKey: string, propsConfig: any): any[] {
+export function filterLeafNodes(keys: any[], flatData: TreeNodeData[], nodeKey: string, propsConfig: any, nodeMap = new Map(flatData.map(node => [node[nodeKey], node]))): any[] {
   return keys.filter((key) => {
-    const node = flatData.find(n => n[nodeKey] === key)
+    const node = nodeMap.get(key)
     if (!node)
       return false
     const children = node[propsConfig.children!] || []
@@ -147,8 +146,9 @@ export function getOutputData(
 ) {
   const { flatData, nodeKey, propsConfig, data, valueType, includeHalfChecked, checkStrictly } = options
 
+  const selected = new Set(keys)
   const selectedNodes = flatData.filter(node =>
-    keys.includes(node[nodeKey]),
+    selected.has(node[nodeKey]),
   )
 
   let outputKeys = [...keys]
@@ -162,29 +162,24 @@ export function getOutputData(
   }
 
   switch (valueType) {
-    case 'parent': {
-      const allChildKeys: any[] = []
-      for (const node of selectedNodes) {
-        allChildKeys.push(...getChildrenKeys(node, nodeKey, propsConfig))
-      }
-      outputKeys = keys.filter(key => !allChildKeys.includes(key))
-      outputNodes = selectedNodes.filter(node =>
-        outputKeys.includes(node[nodeKey]),
-      )
-      break
-    }
-
+    case 'parent':
     case 'child': {
-      for (const node of selectedNodes) {
-        const childKeys = getChildrenKeys(node, nodeKey, propsConfig)
-        const hasSelectedChild = childKeys.some(key => keys.includes(key))
-        if (hasSelectedChild) {
-          outputKeys = outputKeys.filter(key => key !== node[nodeKey])
-          outputNodes = outputNodes.filter(n =>
-            n[nodeKey] !== node[nodeKey],
-          )
+      const excluded = new Set<any>()
+      const visit = (nodes: TreeNodeData[], selectedAncestor = false): boolean => {
+        let hasSelection = false
+        for (const node of nodes) {
+          const key = node[nodeKey]
+          const isSelected = selected.has(key)
+          const selectedDescendant = visit(node[propsConfig.children!] || [], selectedAncestor || isSelected)
+          if (valueType === 'parent' ? selectedAncestor : selectedDescendant)
+            excluded.add(key)
+          hasSelection = hasSelection || isSelected || selectedDescendant
         }
+        return hasSelection
       }
+      visit(data)
+      outputKeys = keys.filter(key => !excluded.has(key))
+      outputNodes = selectedNodes.filter(node => !excluded.has(node[nodeKey]))
       break
     }
 
@@ -198,8 +193,9 @@ export function getOutputData(
 
     default: { // 'all'
       if (includeHalfChecked && halfCheckedKeys.length > 0) {
+        const halfChecked = new Set(halfCheckedKeys)
         const halfCheckedNodes = flatData.filter(node =>
-          halfCheckedKeys.includes(node[nodeKey]),
+          halfChecked.has(node[nodeKey]),
         )
         outputKeys = [...outputKeys, ...halfCheckedKeys]
         outputNodes = [...outputNodes, ...halfCheckedNodes]
@@ -227,49 +223,49 @@ export function getInputKeys(
     data: TreeNodeData[]
     valueType: string
     checkStrictly: boolean
+    nodeMap?: Map<any, TreeNodeData>
   },
 ): any[] {
-  const { optionAsValue, nodeKey, flatData, propsConfig, data, valueType, checkStrictly } = options
+  const { optionAsValue, nodeKey, flatData, propsConfig, valueType, checkStrictly } = options
 
   /* istanbul ignore if -- @preserve */
   if (!inputValue || !Array.isArray(inputValue))
     return []
 
-  const valueArray = optionAsValue && valueType !== 'path' ? inputValue.map((item: any) => item[nodeKey]) : inputValue
+  const valueArray = optionAsValue && (checkStrictly || valueType !== 'path') ? inputValue.map((item: any) => item[nodeKey]) : inputValue
 
   if (checkStrictly) {
     return valueArray
   }
 
+  if (valueType === 'path')
+    return extractKeysFromPath(valueArray, nodeKey, propsConfig)
+
+  const nodeMap = options.nodeMap ?? new Map(flatData.map(node => [node[nodeKey], node]))
+
   switch (valueType) {
     case 'parent': {
-      const allKeys = [...valueArray]
+      const allKeys = new Set(valueArray)
+      const visited = new Set<TreeNodeData>()
+      const visit = (node: TreeNodeData) => {
+        if (visited.has(node))
+          return
+        visited.add(node)
+        allKeys.add(node[nodeKey])
+        for (const child of node[propsConfig.children!] || [])
+          visit(child)
+      }
 
       for (const key of valueArray) {
-        const node = flatData.find(n => n[nodeKey] === key)
-        if (node) {
-          const childKeys = getChildrenKeys(node, nodeKey, propsConfig)
-          allKeys.push(...childKeys)
-        }
+        const node = nodeMap.get(key)
+        if (node)
+          visit(node)
       }
-      return filterLeafNodes(allKeys, flatData, nodeKey, propsConfig)
+      return filterLeafNodes([...allKeys], flatData, nodeKey, propsConfig, nodeMap)
     }
 
-    case 'child': {
-      const allKeys = [...valueArray]
-      for (const key of valueArray) {
-        const parentPath = findParents(data, key, nodeKey, propsConfig)
-        allKeys.push(...parentPath)
-      }
-      return filterLeafNodes(allKeys, flatData, nodeKey, propsConfig)
-    }
-
-    case 'path': {
-      return extractKeysFromPath(valueArray, nodeKey, propsConfig)
-    }
-
-    default: { // 'all'
-      return filterLeafNodes(valueArray, flatData, nodeKey, propsConfig)
+    default: { // 'all' and 'child'; Element Plus derives the ancestor states.
+      return filterLeafNodes(valueArray, flatData, nodeKey, propsConfig, nodeMap)
     }
   }
 }
