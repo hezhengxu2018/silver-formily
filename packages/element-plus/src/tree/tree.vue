@@ -4,9 +4,10 @@ import type { TreeValueTypeProps } from './types'
 import { toJS } from '@silver-formily/reactive'
 import { reactiveComputed } from '@silver-formily/reactive-vue'
 import { useField } from '@silver-formily/vue'
-import { ElScrollbar, ElTree, vLoading } from 'element-plus'
+import { ElTree, vLoading } from 'element-plus'
 import { computed, nextTick, ref, useSlots, watch } from 'vue'
 import { pickOptionValue, useSplitAttrsByComponent } from '../__builtins__'
+import TreeScrollbar from './tree-scrollbar.vue'
 import { addDisabledToNodes, flattenTree, getInputKeys, getOutputData } from './utils'
 
 defineOptions({
@@ -18,6 +19,7 @@ const props = withDefaults(defineProps<TreeValueTypeProps>(), {
   valueType: 'all',
   optionAsValue: false,
   includeHalfChecked: false,
+  scrollbar: true,
 })
 
 const emit = defineEmits<{
@@ -151,7 +153,12 @@ fieldRef.value?.inject({
 </script>
 
 <template>
-  <ElScrollbar v-bind="rootAttrs" :height="props.height" :max-height="props.maxHeight">
+  <TreeScrollbar
+    v-bind="props.scrollbar ? rootAttrs : {}"
+    :scrollbar="props.scrollbar"
+    :height="props.height"
+    :max-height="props.maxHeight"
+  >
     <ElTree
       ref="treeRef"
       v-loading="attrs.loading"
@@ -160,12 +167,12 @@ fieldRef.value?.inject({
       :node-key="props.nodeKey"
       :default-checked-keys="checkedKeys"
       :show-checkbox="true"
-      v-bind="attrs"
+      v-bind="props.scrollbar ? attrs : { ...rootAttrs, ...attrs }"
       @check="handleCheck"
     >
       <template v-for="(_, name) of slots" #[name]="slotData">
         <slot :name="name" v-bind="{ field: fieldRef, ...slotData }" />
       </template>
     </ElTree>
-  </ElScrollbar>
+  </TreeScrollbar>
 </template>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { ArrayField } from '@silver-formily/core'
 import { useField } from '@silver-formily/vue'
-import { ElScrollbar, ElText, ElTree } from 'element-plus'
+import { ElText, ElTree } from 'element-plus'
 import { computed } from 'vue'
 import { stylePrefix, useSplitAttrsByComponent } from '../__builtins__'
+import TreeScrollbar from '../tree/tree-scrollbar.vue'
 import { getSelectedPath } from '../tree/utils'
 import { usePreviewConfig } from './utils'
 
@@ -24,9 +25,11 @@ const props = withDefaults(defineProps<{
     label?: string
     disabled?: string
   }
-  height?: number
-  maxHeight?: number
+  scrollbar?: boolean
+  height?: number | string
+  maxHeight?: number | string
 }>(), {
+  scrollbar: true,
   valueType: 'all',
   props: () => ({
     children: 'children',
@@ -70,8 +73,9 @@ const previewData = computed(() => {
 
 <template>
   <div v-bind="rootAttrs" :class="prefixCls">
-    <ElScrollbar
+    <TreeScrollbar
       v-if="previewData.length > 0"
+      :scrollbar="props.scrollbar"
       :height="props.height"
       :max-height="props.maxHeight"
     >
@@ -82,7 +86,7 @@ const previewData = computed(() => {
         :default-expand-all="true"
         v-bind="attrs"
       />
-    </ElScrollbar>
+    </TreeScrollbar>
     <ElText v-else v-bind="textProps">
       {{ placeholder }}
     </ElText>

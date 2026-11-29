@@ -228,7 +228,7 @@ describe('previewText.Tree', () => {
     expect(container.textContent).toContain('N/A')
   })
 
-  it('应该支持 height 和 maxHeight 属性', async () => {
+  it.each([undefined, false])('在 scrollbar=%s 时应渲染预览树', async (scrollbar) => {
     const form = createForm()
     const { container } = render(
       () => (
@@ -241,6 +241,7 @@ describe('previewText.Tree', () => {
               Tree,
               {
                 nodeKey: 'id',
+                scrollbar,
                 height: 200,
                 maxHeight: 300,
               },
@@ -251,8 +252,9 @@ describe('previewText.Tree', () => {
       ),
     )
 
-    const scrollbar = container.querySelector('.el-scrollbar')
-    expect(scrollbar).toBeTruthy()
+    const tree = container.querySelector('.el-tree')
+    expect(tree).toBeInTheDocument()
+    expect(container.querySelectorAll('.el-scrollbar')).toHaveLength(scrollbar === false ? 0 : 1)
   })
 
   it('应该正确处理parent模式', async () => {

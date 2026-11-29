@@ -114,6 +114,7 @@ const data = [
           nodeKey: 'id',
           checkStrictly: true,
           defaultExpandAll: true,
+          scrollbar: false,
           filterNodeMethod: (value: string, data) => {
             if (!value) return true
             return data.label.includes(value)

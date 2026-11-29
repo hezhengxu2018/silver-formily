@@ -83,7 +83,10 @@ describe('tree', () => {
       await expect.element(queryElement(container, '.el-checkbox')).toBeInTheDocument()
     })
 
-    it('应该稳定分流 root attrs 和 ElTree props/events', async () => {
+    it.each([
+      [undefined, 'el-scrollbar'],
+      [false, 'el-tree'],
+    ] as const)('在 scrollbar=%s 时应正确分流根节点属性和 ElTree 属性及事件', async (scrollbar, rootClass) => {
       const onNodeClick = vi.fn()
       const { container, getByText } = render(() => (
         <FormProvider form={createForm()}>
@@ -96,6 +99,7 @@ describe('tree', () => {
                 'class': 'tree-root',
                 'data-testid': 'tree-root',
                 'nodeKey': 'id',
+                'scrollbar': scrollbar,
                 'valueType': 'all',
                 'defaultExpandAll': true,
                 'checkStrictly': true,
@@ -108,7 +112,8 @@ describe('tree', () => {
       ))
 
       const root = queryElement(container, '[data-testid="tree-root"]')
-      expect(root).toHaveClass('el-scrollbar')
+      expect(root).toHaveClass(rootClass)
+      expect(container.querySelectorAll('.el-scrollbar')).toHaveLength(scrollbar === false ? 0 : 1)
       expect(root).toHaveClass('tree-root')
       expect(root).not.toHaveAttribute('check-strictly')
 

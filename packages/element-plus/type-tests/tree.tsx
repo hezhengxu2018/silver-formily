@@ -15,6 +15,7 @@ const props: TreeProps = {
   'indent': 20,
   'disabled': true,
   'loading': false,
+  'scrollbar': false,
   'height': '20rem',
   'onUpdate:modelValue': value => void value,
   'props': { children: 'items', label: data => data.title, disabled: 'locked' },

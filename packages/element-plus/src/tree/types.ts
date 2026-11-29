@@ -24,6 +24,7 @@ export interface TreeValueTypeProps extends OptionValueProps, /* @vue-ignore */ 
   valueType?: 'all' | 'parent' | 'child' | 'path'
   includeHalfChecked?: boolean
   props?: TreeOptionProps
+  scrollbar?: boolean
   height?: number | string
   maxHeight?: number | string
 }
