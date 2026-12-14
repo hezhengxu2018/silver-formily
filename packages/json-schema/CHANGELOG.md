@@ -1,5 +1,11 @@
 # @silver-formily/json-schema
 
+## 1.2.2
+
+### Patch Changes
+
+- eeaf39f: Preserve Vue component definitions during schema traversal and compilation so production SFC prop declarations are retained when components are passed directly to x-component or x-decorator.
+
 ## 1.2.1
 
 ### Patch Changes
