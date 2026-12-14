@@ -1,0 +1,15 @@
+.silver-formily-upload__drag-icon {
+  margin: 0 0 16px;
+  font-size: 48px;
+}
+
+.silver-formily-upload__text {
+  margin: 0;
+}
+
+.silver-formily-upload__card {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}

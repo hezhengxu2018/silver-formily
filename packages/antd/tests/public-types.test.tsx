@@ -128,3 +128,29 @@ it('accepts adapted range input ids and retains serialized callbacks', () => {
 it('exposes time selection only through the standalone component', () => {
   expectTypeOf<'TimePicker'>().not.toExtend<keyof typeof DatePicker>()
 })
+
+
+it('preserves upload response types in adapters, refs and dragger props', () => {
+  const controls = [
+    <Upload<{ url: string }>
+      formatValue={files => files.map(file => file.response?.url)}
+      errorAdaptor={(error, file) => {
+        expectTypeOf(error).toEqualTypeOf<unknown>()
+        expectTypeOf(file.response).toEqualTypeOf<{ url: string } | undefined>()
+        return undefined
+      }}
+      ref={(instance) => {
+        expectTypeOf(instance?.fileList[0]?.response).toEqualTypeOf<{ url: string } | undefined>()
+      }}
+    />,
+    <Upload.Dragger<{ id: number }>
+      height={120}
+      onChange={(info) => {
+        expectTypeOf(info.file.response).toEqualTypeOf<{ id: number } | undefined>()
+      }}
+    />,
+    // @ts-expect-error Upload uses native maxCount, not Element Plus limit.
+    <Upload limit={1} />,
+  ]
+  void controls
+})

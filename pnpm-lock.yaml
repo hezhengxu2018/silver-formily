@@ -1125,6 +1125,9 @@ importers:
       '@silver-formily/grid':
         specifier: workspace:^
         version: link:../grid
+      '@silver-formily/reactive':
+        specifier: workspace:^
+        version: link:../reactive
       '@silver-formily/reactive-react':
         specifier: workspace:^
         version: link:../reactive-react

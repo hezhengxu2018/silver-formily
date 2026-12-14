@@ -67,6 +67,7 @@
   "dependencies": {
     "@floating-ui/dom": "catalog:",
     "@silver-formily/grid": "workspace:^",
+    "@silver-formily/reactive": "workspace:^",
     "@silver-formily/reactive-react": "workspace:^",
     "clsx": "catalog:",
     "dayjs": "catalog:",

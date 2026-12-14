@@ -134,7 +134,7 @@ it('preserves upload statics and hides upload mutations in readPretty', async ()
   expect(Upload.LIST_IGNORE).toBe(NativeUpload.LIST_IGNORE)
   const files = [{ uid: 'a', name: 'report.txt', status: 'done' as const, url: '/report.txt' }]
   const form = createForm({ pattern: 'readPretty', initialValues: { files } })
-  const { container, getByText } = await render(<Form form={form}><Field name="files" component={[Upload, { children: 'Upload' }]} /></Form>)
+  const { container, getByText } = await render(<Form form={form}><Field name="files" dataSource={files} component={[Upload, { children: 'Upload' }]} /></Form>)
   await expect.element(getByText('report.txt')).toBeVisible()
   expect(container.querySelector<HTMLInputElement>('input[type=file]')?.disabled).toBe(true)
   expect(container.querySelector('[title="Remove file"]')).toBeNull()
